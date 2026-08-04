@@ -57,6 +57,36 @@ as soon as that function is used.
 This is neither a bug nor a lost checksum: it is simply a chained mixing scheme
 that Coinkite does not document.
 
+### Two undocumented behaviors
+
+Both stem from the key `4` handler in the firmware's `shared/seed.py`.
+
+**1. Randomness checks are disabled on added rolls.**
+
+The firmware validates dice rolls only during the initial generation session:
+it warns when a face exceeds 30% of the throws, and enforces a minimum roll
+count. The key `4` path calls the same routine with those checks turned off.
+
+After pressing `4`, the Coldcard performs no distribution check and enforces no
+minimum. You could add twenty rolls of all `1`s and it would stay silent.
+
+`ccdice.py` applies both checks to every block.
+
+**2. Truncation differs between 12 and 24-word seeds.**
+
+On confirmation, the entropy is truncated to 16 bytes for 12-word seeds and
+kept at the full 32 bytes for 24-word seeds. This carries over into the
+re-seeding value shown when key `4` is pressed:
+
+| Seed length | Re-seeding value |
+|---|---|
+| 12 words | `SHA256(16-byte entropy)` |
+| 24 words | `SHA256(32-byte entropy)` |
+
+The rolls themselves hash identically in both modes, so a 12/24 mismatch
+between the script and the device stays invisible during input and only
+diverges at confirmation.
+
 ---
 
 ## 2. Requirements
